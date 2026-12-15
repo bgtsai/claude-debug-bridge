@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Claude 除錯橋接",
+  "version": "0.3.2",
+  "description": "讓 Claude 從控制頁使用 Chrome 的除錯介面。平常關閉，按工具列圖示開啟，60 分鐘後自動關閉。",
+  "minimum_chrome_version": "120",
+  "permissions": ["debugger", "tabs", "storage", "alarms"],
+  "action": { "default_title": "Claude 除錯橋接：已關閉（按一下開啟）" },
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    { "matches": ["https://example.com/claude-debug-bridge*"], "js": ["relay.js"], "run_at": "document_start" },
+    { "matches": ["https://example.com/claude-debug-bridge*"], "js": ["page.js"], "run_at": "document_start", "world": "MAIN" }
+  ]
+}

@@ -1,0 +1,28 @@
+# 推送到 main 且 extension/ 有變動時：讀 manifest.json 的版號，該版本還沒有 Release 就打包並發布。
+# 為什麼用 Actions：Claude 雲端環境不能建 tag／Release。
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: ['extension/**', '.github/workflows/release.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and release if this version is new
+        run: |
+          v=$(jq -er .version extension/manifest.json)
+          if gh release view "v$v" >/dev/null 2>&1; then echo "v$v already released"; exit 0; fi
+          cp LICENSE extension/LICENSE   # MIT 要求散布的副本附授權文字
+          (cd extension && zip -r ../claude-debug-bridge.zip .)
+          gh release create "v$v" claude-debug-bridge.zip --target "$GITHUB_SHA" --title "v$v" \
+            --notes "Unzip **claude-debug-bridge.zip** into a folder you'll keep, then load that folder from \`chrome://extensions\` (Developer mode → Load unpacked). To update, unzip over the same folder and click reload on the extension's card."
