@@ -1,6 +1,6 @@
 # Claude 除錯橋接 — 工作守則
 
-- 自用工具，2026-12-15 從私人的 `claude-knowledge-base/_scripts/claude_debug_bridge/` 搬來並公開（v0.3.2）。指令用法在 README。
+- 自用工具，2026-12-15 從私人的 `claude-knowledge-base/_scripts/claude_debug_bridge/` 搬來（v0.3.2），當時公開，2026-12-16 使用者改成私人。Tampermonkey 除錯外殼在另一個 repo `userscript-debug-shells`，不要放進來。指令用法在 README。
 - 版號在 `extension/manifest.json`，任何改動都要遞增。推送 `main` 且 `extension/` 有變動時，Actions 讀版號、打包 `claude-debug-bridge.zip` 並發布 Release。
 - zip 裡直接是擴充功能的檔案、沒有外層資料夾：使用者更新時要能直接覆蓋原本載入的資料夾。
 - README 中英兩份逐段對應，改一份要同步另一份。
