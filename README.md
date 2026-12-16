@@ -17,6 +17,13 @@ It works together with [Claude in Chrome](https://claude.com/chrome). This is a 
 
 To update, unzip the new version over the same folder, then click the reload icon on the extension's card.
 
+After updating, ask Claude to confirm that the new version is really running. The version number alone isn't enough: it can be new while the background code is still old. On the control page, check that:
+
+- Right after you turn it on, `minutesLeft` from `ping` is about 720.
+- While it's on, an operation that doesn't exist, such as `__ccdbg('nope')`, fails with `No such operation: nope`.
+
+If either is different, remove the extension, then click **Load unpacked** and choose the folder again.
+
 ## Use
 
 1. Click the extension's toolbar icon. The badge shows **ON**. Click again to turn it off.
