@@ -29,7 +29,7 @@ If either is different, remove the extension, then click **Load unpacked** and c
 1. Click the extension's toolbar icon. The badge shows **ON**. Click again to turn it off.
 2. Ask Claude to debug the page, and point it to this README.
 
-Claude opens the control page `https://example.com/claude-debug-bridge` in its own tab and runs the commands below there. The extension's own text and error messages are in Traditional Chinese.
+Claude opens the control page `https://example.com/claude-debug-bridge` in its own tab and runs the commands below there. The extension's own text follows Chrome's language: Traditional Chinese or English. Error messages are always in English.
 
 ### Commands (for Claude)
 
