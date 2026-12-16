@@ -7,7 +7,7 @@ A Chrome extension that lets Claude use Chrome's debugging tools by itself. When
 It works together with [Claude in Chrome](https://claude.com/chrome). This is a personal, unofficial project and isn't made or endorsed by Anthropic.
 
 > [!IMPORTANT]
-> While it's on, Claude can read the pages you have open in Chrome, including ones you're signed in to. Turn it on only when you need it, and turn it off afterwards. It's off by default and switches itself off after 60 minutes.
+> While it's on, Claude can read the pages you have open in Chrome, including ones you're signed in to. Turn it on only when you need it, and turn it off afterwards. It's off by default and switches itself off after 12 hours.
 
 ## Install
 
@@ -63,7 +63,7 @@ await __ccdbg('perfStop', { tabId, limit })                  // slowest function
 
 ## Safety limits
 
-- Off by default. It turns off after 60 minutes or when Chrome restarts.
+- Off by default. It turns off after 12 hours or when Chrome restarts.
 - Commands are accepted only from the control page. Other websites have no way in.
 - `claude.ai`, `claude.com`, `anthropic.com` and `claudeusercontent.com` are always off limits. If a tab moves to one of them, the connection is dropped at once.
 - It doesn't enter other extensions, except Tampermonkey, so userscripts can be debugged.

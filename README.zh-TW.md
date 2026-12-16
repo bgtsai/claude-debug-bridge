@@ -7,7 +7,7 @@
 要搭配 [Claude in Chrome](https://claude.com/chrome) 使用。這是個人做的非官方工具，不是 Anthropic 推出或認可的產品。
 
 > [!IMPORTANT]
-> 開啟期間，Claude 讀得到你在 Chrome 開著的網頁，包括已經登入的。請在需要時才開，用完就關。它平常是關閉的，開啟 60 分鐘後也會自動關閉。
+> 開啟期間，Claude 讀得到你在 Chrome 開著的網頁，包括已經登入的。請在需要時才開，用完就關。它平常是關閉的，開啟 12 小時後也會自動關閉。
 
 ## 安裝
 
@@ -62,7 +62,7 @@ await __ccdbg('perfStop', { tabId, limit })                  // 最花時間的�
 
 ## 安全限制
 
-- 平常關閉；開啟 60 分鐘後、或 Chrome 重新開啟時自動關閉。
+- 平常關閉；開啟 12 小時後、或 Chrome 重新開啟時自動關閉。
 - 只接受控制頁送來的指令，其他網站沒有入口。
 - `claude.ai`、`claude.com`、`anthropic.com`、`claudeusercontent.com` 一律不碰，分頁換到這些網站會立刻中斷連線。
 - 不進入其他擴充功能，只有 Tampermonkey 例外，這樣才能除錯使用者腳本。

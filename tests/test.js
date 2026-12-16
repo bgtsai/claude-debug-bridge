@@ -80,8 +80,8 @@ const ck = (n, c, x) => { if (!c) bad++; console.log(c ? 'PASS' : 'FAIL', n, c ?
     let r = await B('ping'); ck('預設是關閉', r?.on === false, r);
     r = await B('tabs', { match: 'target' }); ck('關閉時拒絕操作', /關閉狀態/.test(r?.err), r);
     await me.evaluate(() => toggle());
-    r = await B('ping'); ck('開啟後剩 60 分鐘', r?.on && r.minutesLeft === 60, r);
-    r = await me.evaluate(async () => ((await chrome.alarms.get('auto-off'))?.scheduledTime - Date.now()) / 60000); ck('自動關閉的鬧鐘在 60 分鐘後', r > 59 && r <= 60, r);
+    r = await B('ping'); ck('開啟後剩 12 小時', r?.on && r.minutesLeft === 720, r);
+    r = await me.evaluate(async () => ((await chrome.alarms.get('auto-off'))?.scheduledTime - Date.now()) / 60000); ck('自動關閉的鬧鐘在 12 小時後', r > 719 && r <= 720, r);
     r = await me.evaluate(() => chrome.action.getBadgeText({})); ck('圖示顯示 ON', r === 'ON', r);
     r = await B('tabs', { match: 'target.test' }); ck('找得到目標分頁', r?.length === 1, r); const tabId = r[0].tabId;
     r = await B('tabs', { match: '' }); ck('不給關鍵字就不列分頁', !!r?.err, r);

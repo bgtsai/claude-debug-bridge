@@ -2,7 +2,7 @@
 importScripts('network.js', 'breakpoints.js', 'performance.js');
 
 const PROTOCOL_VERSION = '1.3';
-const AUTO_OFF_MINUTES = 60; // 分鐘
+const AUTO_OFF_MINUTES = 12 * 60; // 分鐘。一次開發常拖五、六個小時，60 分鐘會讓使用者一直回來重開
 const MAX_EVENTS = 2000; // 每個分頁最多保留的事件則數，超過丟最舊的
 const ALARM_AUTO_OFF = 'auto-off';
 
@@ -67,7 +67,7 @@ async function showState(on) {
   await chrome.action.setBadgeBackgroundColor({ color: '#c62828' });
   await chrome.action.setTitle({
     title: on
-      ? `Claude 除錯橋接：已開啟，${AUTO_OFF_MINUTES} 分鐘後自動關閉（按一下立刻關閉）`
+      ? `Claude 除錯橋接：已開啟，${AUTO_OFF_MINUTES / 60} 小時後自動關閉（按一下立刻關閉）`
       : 'Claude 除錯橋接：已關閉（按一下開啟）',
   });
 }
