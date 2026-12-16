@@ -1,7 +1,7 @@
 // 網路：請求摘要、搜尋、分段讀內容
 const MAX_REQUESTS = 1000; // 每個分頁最多保留的請求筆數
 const BODY_CHUNK = 1200; // 一次回傳的字數，配合 javascript_tool 約 1500 字的截斷
-const REDACTED = '[已遮掉]';
+const REDACTED = '[hidden]';
 // 登入憑證一律不進紀錄：除錯不需要看值，只需要知道有沒有帶
 const SECRET_HEADER = /^(cookie|set-cookie|authorization|proxy-authorization|x-csrf-token|x-xsrf-token|x-api-key)$/i;
 
@@ -54,7 +54,7 @@ function trackRequest(session, method, p) {
 
 function requireRequest(tabId, requestId) {
   const r = requireSession(tabId).requests.get(requestId);
-  if (!r) throw new Error('沒有這筆請求');
+  if (!r) throw new Error('No such request');
   return r;
 }
 

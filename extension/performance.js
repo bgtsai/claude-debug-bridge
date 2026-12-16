@@ -36,7 +36,7 @@ function topFunctions(events, limit) {
     p.samples.forEach((id, i) => {
       const f = p.nodes.get(id);
       if (!f || ['(root)', '(idle)', '(program)'].includes(f.functionName)) return;
-      const key = `${f.functionName || '(匿名)'} ${f.url ? `${safeUrl(f.url, 80)}:${f.lineNumber + 1}` : ''}`.trim();
+      const key = `${f.functionName || '(anonymous)'} ${f.url ? `${safeUrl(f.url, 80)}:${f.lineNumber + 1}` : ''}`.trim();
       // 第 i 次取樣到下一次取樣之間，都算在這個函式上
       byFn.set(key, (byFn.get(key) || 0) + Math.max(0, p.deltas[i + 1] ?? 0));
     });
@@ -48,7 +48,7 @@ function topFunctions(events, limit) {
 const PERFORMANCE_OPS = {
   perfStart: async ({ tabId }) => {
     const s = requireSession(tabId);
-    if (s.perf) throw new Error('已經在錄了');
+    if (s.perf) throw new Error('Already recording');
     await cdp(tabId, 'Performance.enable');
     s.perf = { metrics: await readMetrics(tabId), at: Date.now(), trace: [] };
     try {
@@ -61,7 +61,7 @@ const PERFORMANCE_OPS = {
   },
   perfStop: async ({ tabId, limit = 10 }) => {
     const s = requireSession(tabId);
-    if (!s.perf) throw new Error('還沒開始錄');
+    if (!s.perf) throw new Error('Not recording yet');
     const perf = s.perf;
     const after = await readMetrics(tabId);
     const seconds = Math.round((Date.now() - perf.at) / 100) / 10;
@@ -69,7 +69,7 @@ const PERFORMANCE_OPS = {
     await cdp(tabId, 'Tracing.end');
     const finished = await complete;
     s.perf = null;
-    if (!finished) throw new Error('錄製資料太大，沒有在時限內送完，請縮短錄製時間');
+    if (!finished) throw new Error('The recording is too large to finish in time. Record for a shorter time');
     const events = perf.trace; // 擴充功能錄到的只有目標分頁的程序，不必再篩（tests 有驗）
     const longTasks = events.filter((e) => e.name === 'RunTask' && e.dur >= LONG_TASK_MS * 1000).map((e) => Math.round(e.dur / 1000));
     const diff = (k) => after[k] - perf.metrics[k];

@@ -1,0 +1,14 @@
+{
+  "name": {
+    "message": "Claude 除錯橋接"
+  },
+  "description": {
+    "message": "讓 Claude 從控制頁使用 Chrome 的除錯介面。平常關閉，按工具列圖示開啟，12 小時後自動關閉。"
+  },
+  "titleOn": {
+    "message": "Claude 除錯橋接：已開啟，$1 小時後自動關閉（按一下立刻關閉）"
+  },
+  "titleOff": {
+    "message": "Claude 除錯橋接：已關閉（按一下開啟）"
+  }
+}

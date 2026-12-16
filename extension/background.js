@@ -1,4 +1,5 @@
 // Claude 除錯橋接：background（唯一碰得到 chrome.debugger 的地方）
+// 使用者看得到的字放 _locales/（Chrome 依介面語言自動選）；指令的錯誤訊息是給 Claude 讀的，一律英文
 importScripts('network.js', 'breakpoints.js', 'performance.js');
 
 const PROTOCOL_VERSION = '1.3';
@@ -36,7 +37,7 @@ function safeUrl(url, max = 100) {
     const u = new URL(url);
     const names = [...new Set(u.searchParams.keys())];
     return clip(u.origin + u.pathname + (names.length ? `?${names.join('&')}` : ''), max);
-  } catch { return '(網址無法解析)'; }
+  } catch { return '(unreadable URL)'; }
 }
 
 function isControlPage(url) {
@@ -67,8 +68,8 @@ async function showState(on) {
   await chrome.action.setBadgeBackgroundColor({ color: '#c62828' });
   await chrome.action.setTitle({
     title: on
-      ? `Claude 除錯橋接：已開啟，${AUTO_OFF_MINUTES / 60} 小時後自動關閉（按一下立刻關閉）`
-      : 'Claude 除錯橋接：已關閉（按一下開啟）',
+      ? chrome.i18n.getMessage('titleOn', String(AUTO_OFF_MINUTES / 60))
+      : chrome.i18n.getMessage('titleOff'),
   });
 }
 
@@ -102,23 +103,23 @@ async function detach(tabId) {
   try {
     await chrome.debugger.detach({ tabId });
   } catch (e) {
-    console.warn('detach 失敗（分頁可能已經關閉）', tabId, e);
+    console.warn('detach failed (the tab may be closed)', tabId, e);
   }
 }
 
 async function requireDebuggable(tabId) {
-  if (!Number.isInteger(tabId)) throw new Error('要給 tabId');
+  if (!Number.isInteger(tabId)) throw new Error('tabId is required');
   const tab = await chrome.tabs.get(tabId);
   // 正在換頁時 url 還是舊的，pendingUrl 是要去的地方，兩個都要合格
   if (!isDebuggable(tab.url) || (tab.pendingUrl && !isDebuggable(tab.pendingUrl))) {
     if (sessions.has(tabId)) await detach(tabId);
-    throw new Error('這個分頁不開放除錯');
+    throw new Error('Debugging is not allowed on this tab');
   }
 }
 
 function requireSession(tabId) {
   const s = sessions.get(tabId);
-  if (!s) throw new Error('還沒 attach');
+  if (!s) throw new Error('Not attached yet');
   return s;
 }
 
@@ -127,17 +128,17 @@ function isContextAllowed(ctx) {
 }
 
 function requireAllowedContext(session, params) {
-  if (params.uniqueContextId !== undefined) throw new Error('請改用 contextId');
+  if (params.uniqueContextId !== undefined) throw new Error('Use contextId instead');
   if (params.contextId === undefined) return; // 沒指定就是頁面本身
   const ctx = session.contexts.get(params.contextId);
-  if (!ctx) throw new Error('沒有這個執行環境');
-  if (!isContextAllowed(ctx)) throw new Error('不進入其他擴充功能的環境');
+  if (!ctx) throw new Error('No such execution context');
+  if (!isContextAllowed(ctx)) throw new Error('Contexts of other extensions are off limits');
 }
 
 const OPS = {
   // 一定要給關鍵字，只回傳符合的分頁，不把使用者開著的分頁整份列出來
   tabs: async ({ match }) => {
-    if (typeof match !== 'string' || match.length < 3) throw new Error('match 至少 3 個字');
+    if (typeof match !== 'string' || match.length < 3) throw new Error('match needs at least 3 characters');
     const all = await chrome.tabs.query({});
     return all
       .filter((t) => isDebuggable(t.url) && (t.url.includes(match) || t.title.includes(match)))
@@ -159,7 +160,7 @@ const OPS = {
   contexts: async ({ tabId }) => [...requireSession(tabId).contexts.values()]
     .map((c) => ({ id: c.id, name: c.name, origin: c.origin, type: c.auxData?.type })),
   send: async ({ tabId, method, params = {} }) => {
-    if (!ALLOWED_METHODS.has(method)) throw new Error(`指令不在允許清單：${method}`);
+    if (!ALLOWED_METHODS.has(method)) throw new Error(`Method is not on the allowed list: ${method}`);
     const s = requireSession(tabId);
     if (method === 'Runtime.evaluate') requireAllowedContext(s, params);
     return cdp(tabId, method, params);
@@ -177,7 +178,7 @@ const OPS = {
 
 async function handle(msg, sender) {
   if (sender.id !== chrome.runtime.id || sender.frameId !== 0 || !isControlPage(sender.url)) {
-    throw new Error('來源不允許');
+    throw new Error('This page may not send commands');
   }
   const onUntil = await getOnUntil();
   if (msg.op === 'ping') {
@@ -187,8 +188,8 @@ async function handle(msg, sender) {
       minutesLeft: onUntil ? Math.ceil((onUntil - Date.now()) / 60000) : 0,
     };
   }
-  if (!onUntil) throw new Error('目前是關閉狀態，請使用者按工具列圖示開啟');
-  if (!Object.hasOwn(OPS, msg.op)) throw new Error(`沒有這個操作：${msg.op}`);
+  if (!onUntil) throw new Error('The bridge is off. Ask the user to click its toolbar icon to turn it on');
+  if (!Object.hasOwn(OPS, msg.op)) throw new Error(`No such operation: ${msg.op}`);
   const args = msg.args || {};
   // 每個操作都重新確認分頁目前的網址，不只在 attach 時
   if (msg.op !== 'tabs' && msg.op !== 'detach') await requireDebuggable(args.tabId);
@@ -226,5 +227,5 @@ chrome.debugger.onEvent.addListener((source, method, params) => {
 chrome.debugger.onDetach.addListener((source, reason) => {
   clearTimeout(sessions.get(source.tabId)?.pauseTimer);
   sessions.delete(source.tabId);
-  console.info('除錯連線結束', source.tabId, reason);
+  console.info('Debugging session ended', source.tabId, reason);
 });

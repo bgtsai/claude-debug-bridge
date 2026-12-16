@@ -4,7 +4,10 @@ const https = require('https'); const { execSync, spawnSync } = require('child_p
 const { chromium } = require(process.env.PLAYWRIGHT || '/opt/npm-tools/node_modules/playwright');
 const ROOT = path.join(__dirname, '..'); const EXT = process.env.EXT || path.join(ROOT, 'extension');
 
+const LANG_ZH = !!process.env.LANG_ZH; // 測中文介面；Linux 的 Chrome 看 LANGUAGE 決定介面語言
+
 const MUTANTS = [
+  ['提示沒有跟著語言', "chrome.i18n.getMessage('titleOn', String(AUTO_OFF_MINUTES / 60))", "'on'"],
   ['不擋 claude.ai', "return !BLOCKED_DOMAINS.some((d) => host === d || host.endsWith(`.${d}`));", 'return true;'],
   ['關閉時照樣執行', "if (!onUntil) throw", 'if (false) throw'],
   ['換網站不放掉', "if (method === 'Page.frameNavigated' &&", 'if (false &&'],
@@ -63,7 +66,7 @@ const ck = (n, c, x) => { if (!c) bad++; console.log(c ? 'PASS' : 'FAIL', n, c ?
   }).listen(0);
   const port = srv.address().port;
   const list = [EXT, path.join(__dirname, 'fake_claude'), path.join(__dirname, 'fake_tm')].join(',');
-  const c = await chromium.launchPersistentContext('', { channel: 'chromium', headless: true, ignoreHTTPSErrors: true,
+  const c = await chromium.launchPersistentContext('', { channel: 'chromium', headless: true, ignoreHTTPSErrors: true, env: { ...process.env, LANGUAGE: LANG_ZH ? 'zh_TW' : 'en_US' },
     args: ['--no-proxy-server', `--disable-extensions-except=${list}`, `--load-extension=${list}`, `--host-resolver-rules=MAP * 127.0.0.1:${port}`] });
   try {
     const ctl = await c.newPage(); await ctl.goto('https://example.com/claude-debug-bridge');
@@ -78,18 +81,20 @@ const ck = (n, c, x) => { if (!c) bad++; console.log(c ? 'PASS' : 'FAIL', n, c ?
     const B = (op, args) => E(`await __ccdbg(${JSON.stringify(op)}, ${JSON.stringify(args || {})})`);
     await fc.evaluate((m) => att(m), CTL);
     let r = await B('ping'); ck('預設是關閉', r?.on === false, r);
-    r = await B('tabs', { match: 'target' }); ck('關閉時拒絕操作', /關閉狀態/.test(r?.err), r);
+    r = await B('tabs', { match: 'target' }); ck('關閉時拒絕操作', /bridge is off/.test(r?.err), r);
     await me.evaluate(() => toggle());
     r = await B('ping'); ck('開啟後剩 12 小時', r?.on && r.minutesLeft === 720, r);
     r = await me.evaluate(async () => ((await chrome.alarms.get('auto-off'))?.scheduledTime - Date.now()) / 60000); ck('自動關閉的鬧鐘在 12 小時後', r > 719 && r <= 720, r);
+    r = await me.evaluate(async () => [chrome.i18n.getUILanguage(), chrome.runtime.getManifest().name, await chrome.action.getTitle({})]);
+    ck('名稱與提示跟著介面語言', LANG_ZH ? r[1] === 'Claude 除錯橋接' && r[2].includes('12 小時後自動關閉') : r[1] === 'Claude Debug Bridge' && r[2].includes('after 12 hours'), r);
     r = await me.evaluate(() => chrome.action.getBadgeText({})); ck('圖示顯示 ON', r === 'ON', r);
     r = await B('tabs', { match: 'target.test' }); ck('找得到目標分頁', r?.length === 1, r); const tabId = r[0].tabId;
     r = await B('tabs', { match: '' }); ck('不給關鍵字就不列分頁', !!r?.err, r);
     r = await B('attach', { tabId }); ck('從控制頁接上另一個分頁', r?.attached, r);
     r = await B('send', { tabId, method: 'Runtime.evaluate', params: { expression: 'location.host' } }); ck('在目標分頁執行 JS', r?.result?.value === 'target.test', r);
     r = await B('contexts', { tabId }); const tm = r.find?.((x) => x.name === 'fake-tm'); ck('列得出執行環境', !!tm, r);
-    r = await B('send', { tabId, method: 'Runtime.evaluate', params: { contextId: tm.id, expression: '1' } }); ck('不進其他擴充功能的環境', /其他擴充功能/.test(r?.err), r);
-    r = await B('send', { tabId, method: 'Page.navigate', params: {} }); ck('清單外指令被擋', /不在允許清單/.test(r?.err), r);
+    r = await B('send', { tabId, method: 'Runtime.evaluate', params: { contextId: tm.id, expression: '1' } }); ck('不進其他擴充功能的環境', /other extensions/.test(r?.err), r);
+    r = await B('send', { tabId, method: 'Page.navigate', params: {} }); ck('清單外指令被擋', /not on the allowed list/.test(r?.err), r);
     await B('send', { tabId, method: 'Network.enable' }); await tgt.evaluate(() => fetch('/api').then((x) => x.text()));
     r = await B('events', { tabId, prefix: 'Network.responseReceived' }); const q = r.events.find((e) => e.params.response?.url.endsWith('/api'));
     r = await B('send', { tabId, method: 'Network.getResponseBody', params: { requestId: q.params.requestId } }); ck('讀得到回應內容', /body-7788/.test(r?.body), r);
@@ -103,7 +108,7 @@ const ck = (n, c, x) => { if (!c) bad++; console.log(c ? 'PASS' : 'FAIL', n, c ?
     await tgt.evaluate(() => fetch('/api', { headers: { Authorization: 'Bearer SECRET-9' } }).then((x) => x.text()));
     await tgt.evaluate(() => fetch('/api', { credentials: 'include' }).then((x) => x.text())); await tgt.waitForTimeout(200);
     r = await B('requests', { tabId, match: '/api' }); ck('請求摘要', r?.items?.length >= 2 && r.items.at(-1).status === 200 && r.items.at(-1).ms >= 0, r); const rid = r.items.at(-1).id;
-    r = JSON.stringify([await B('events', { tabId }), ...(await Promise.all(r.items.map((x) => B('request', { tabId, requestId: x.id }))))]); ck('登入憑證有遮掉', !r.includes('SECRET-9') && r.includes('已遮掉'), r.slice(Math.max(0, r.indexOf('SECRET-9') - 150)));
+    r = JSON.stringify([await B('events', { tabId }), ...(await Promise.all(r.items.map((x) => B('request', { tabId, requestId: x.id }))))]); ck('登入憑證有遮掉', !r.includes('SECRET-9') && r.includes('[hidden]'), r.slice(Math.max(0, r.indexOf('SECRET-9') - 150)));
     r = await B('body', { tabId, requestId: rid, find: '7788', length: 12 }); ck('內容可搜尋、分段讀', r?.text?.includes('7788') && r.text.length <= 12, r);
     await tgt.evaluate(() => fetch('/api?token=VALUE-1&page=VALUE-2').then((x) => x.text())); await tgt.waitForTimeout(200);
     r = await B('requests', { tabId, match: 'token=VALUE-1' }); ck('網址只留參數名稱，仍可用完整網址搜尋', r?.items?.[0]?.url === 'https://target.test/api?token&page', r);
@@ -140,7 +145,7 @@ const ck = (n, c, x) => { if (!c) bad++; console.log(c ? 'PASS' : 'FAIL', n, c ?
     r = await prev.evaluate(async () => (typeof window.__ccdbg === 'undefined' ? '沒有入口' : window.__ccdbg('ping').then(() => '有入口', (e) => e.message))); ck('example.com 其他頁面沒有入口', r === '沒有入口', r);
     await tgt.goto('https://claude.ai/'); await tgt.waitForTimeout(400);
     r = await me.evaluate((id) => sessions.has(id), tabId); ck('換到 claude.ai 時立刻放掉', r === false, r);
-    r = await B('attach', { tabId }); ck('claude.ai 接不上', /不開放/.test(r?.err), r);
+    r = await B('attach', { tabId }); ck('claude.ai 接不上', /not allowed/.test(r?.err), r);
     r = await B('tabs', { match: 'claude.ai' }); ck('claude.ai 不會列出來', r?.length === 0, r);
     for (const u of ['https://www.claude.ai/', 'https://claude.ai./']) { r = await me.evaluate((x) => isDebuggable(x), u); ck(`擋得住 ${u}`, r === false, r); }
     r = await me.evaluate(() => isDebuggable('https://notclaude.ai/')); ck('名稱相近的網站不誤擋', r === true, r);

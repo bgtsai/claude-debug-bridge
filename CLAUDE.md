@@ -4,6 +4,7 @@
 - 版號在 `extension/manifest.json`，任何改動都要遞增。推送 `main` 且 `extension/` 有變動時，Actions 讀版號、打包 `claude-debug-bridge.zip` 並發布 Release。
 - zip 裡直接是擴充功能的檔案、沒有外層資料夾：使用者更新時要能直接覆蓋原本載入的資料夾。
 - README 中英兩份逐段對應，改一份要同步另一份。
+- 使用者看得到的字在 `extension/_locales/`（`en`、`zh_TW`，Chrome 依介面語言自動選，其他語言顯示英文）。指令的錯誤訊息是給 Claude 讀的，一律英文。兩種語言都要測：`LANG_ZH=1 node tests/test.js` 測中文。
 
 ## 測試
 

@@ -12,7 +12,7 @@ function isScriptAllowed(session, script) {
 
 function requireScript(session, scriptId) {
   const script = session.scripts.get(String(scriptId));
-  if (!isScriptAllowed(session, script)) throw new Error('沒有這支程式，或它屬於其他擴充功能');
+  if (!isScriptAllowed(session, script)) throw new Error('No such script, or it belongs to another extension');
   return script;
 }
 
@@ -34,16 +34,16 @@ function describePause(session) {
     reason: p.reason,
     frames: p.callFrames.slice(0, 10).map((f, i) => {
       const script = session.scripts.get(f.location.scriptId);
-      if (!isScriptAllowed(session, script)) return { i, hidden: '其他擴充功能' };
-      return { i, fn: f.functionName || '(匿名)', line: f.location.lineNumber + 1, scriptId: f.location.scriptId, url: safeUrl(script.url, 60) };
+      if (!isScriptAllowed(session, script)) return { i, hidden: 'another extension' };
+      return { i, fn: f.functionName || '(anonymous)', line: f.location.lineNumber + 1, scriptId: f.location.scriptId, url: safeUrl(script.url, 60) };
     }),
   };
 }
 
 function requireFrame(session, frame) {
-  if (!session.paused) throw new Error('目前沒有停住');
+  if (!session.paused) throw new Error('Not paused right now');
   const f = session.paused.callFrames[frame];
-  if (!f) throw new Error('沒有這一層呼叫');
+  if (!f) throw new Error('No such call frame');
   requireScript(session, f.location.scriptId);
   return f;
 }
@@ -68,7 +68,7 @@ function trackDebugger(tabId, session, method, p) {
 }
 
 function resume(tabId) {
-  return cdp(tabId, 'Debugger.resume').catch((e) => console.warn('放行失敗（可能已經放行）', tabId, e));
+  return cdp(tabId, 'Debugger.resume').catch((e) => console.warn('Resume failed (may already be running)', tabId, e));
 }
 
 const STEP_METHODS = { over: 'Debugger.stepOver', into: 'Debugger.stepInto', out: 'Debugger.stepOut' };
@@ -99,10 +99,10 @@ const DEBUGGER_OPS = {
   // reload: true 時用網址比對，重新整理後仍有效（要抓初始化時用）
   breakpoint: async ({ tabId, scriptId, line, column, condition, reload = false }) => {
     const script = requireScript(requireSession(tabId), scriptId);
-    if (!Number.isInteger(line) || line < 1) throw new Error('line 從 1 起算');
+    if (!Number.isInteger(line) || line < 1) throw new Error('line starts at 1');
     const at = { lineNumber: line - 1, columnNumber: column ? column - 1 : undefined };
     if (reload) {
-      if (!script.url) throw new Error('這支程式沒有網址，不能用 reload');
+      if (!script.url) throw new Error('This script has no URL, so reload cannot be used');
       const r = await cdp(tabId, 'Debugger.setBreakpointByUrl', { url: script.url, condition, ...at });
       return { breakpointId: r.breakpointId, line: r.locations[0] ? r.locations[0].lineNumber + 1 : null };
     }
@@ -137,8 +137,8 @@ const DEBUGGER_OPS = {
   },
   step: async ({ tabId, kind = 'over' }) => {
     const s = requireSession(tabId);
-    if (!s.paused) throw new Error('目前沒有停住');
-    if (!Object.hasOwn(STEP_METHODS, kind)) throw new Error('kind 只能是 over、into、out');
+    if (!s.paused) throw new Error('Not paused right now');
+    if (!Object.hasOwn(STEP_METHODS, kind)) throw new Error('kind must be over, into or out');
     const next = new Promise((done) => { s.onPaused = done; setTimeout(done, STEP_WAIT_MS); });
     await cdp(tabId, STEP_METHODS[kind]);
     await next;

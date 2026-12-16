@@ -11,7 +11,7 @@
       if (r.id !== id) return;
       if (r.ok) finish(resolve, r.result); else finish(reject, new Error(r.error));
     };
-    const timer = setTimeout(() => finish(reject, new Error(`逾時沒有回應：${op}`)), REPLY_TIMEOUT);
+    const timer = setTimeout(() => finish(reject, new Error(`Timed out: ${op}`)), REPLY_TIMEOUT);
     document.addEventListener('ccdbg:res', onRes);
     document.dispatchEvent(new CustomEvent('ccdbg:req', { detail: JSON.stringify({ id, op, args }) }));
   });

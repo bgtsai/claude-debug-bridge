@@ -1,0 +1,14 @@
+{
+  "name": {
+    "message": "Claude Debug Bridge"
+  },
+  "description": {
+    "message": "Lets Claude use Chrome's debugging tools from a control page. Off by default: click the toolbar icon to turn it on. Turns off after 12 hours."
+  },
+  "titleOn": {
+    "message": "Claude Debug Bridge: on, turns off after $1 hours (click to turn off now)"
+  },
+  "titleOff": {
+    "message": "Claude Debug Bridge: off (click to turn on)"
+  }
+}
